@@ -991,10 +991,13 @@
         y += rowH;
       });
 
+      const totalStoreCount = rows.reduce((s, r) => s + (r.stores || 0), 0);
       x = 0;
-      const mergeW = cols[0].w + cols[1].w + cols[2].w;
+      const mergeW = cols[0].w + cols[1].w;
       cell(x, y, mergeW, rowH, `RATA-RATA (${rows.length} ${groupHeader})`, { bg: '#facc15', bold: true });
       x += mergeW;
+      cell(x, y, cols[2].w, rowH, totalStoreCount, { bg: '#facc15', bold: true });
+      x += cols[2].w;
       const totGrwText = totalRow.growth < 0 ? `(${Math.abs(totalRow.growth).toFixed(2)})` : totalRow.growth.toFixed(2);
       cell(x, y, cols[3].w, rowH, fmtNum(totalRow.thnLalu), { bg: '#facc15', bold: true, align: 'right' });
       x += cols[3].w;
@@ -1095,6 +1098,22 @@
           'GROWTH VS THN LALU': Number(r.growth.toFixed(2)),
           'ACH %': Number(r.ach.toFixed(2))
         }));
+        const totStores = list.reduce((s, r) => s + (r.stores || 0), 0);
+        const avgLY = list.length ? list.reduce((s, r) => s + r.thnLalu, 0) / list.length : 0;
+        const avgTgt = list.length ? list.reduce((s, r) => s + r.target, 0) / list.length : 0;
+        const avgSales = list.length ? list.reduce((s, r) => s + r.sales, 0) / list.length : 0;
+        const avgGrw = avgLY > 0 ? ((avgSales - avgLY) / avgLY) * 100 : 0;
+        const avgAch = avgTgt > 0 ? (avgSales / avgTgt) * 100 : 0;
+        resRows.push({
+          'RANK': '',
+          [grpLabel]: `TOTAL / RATA-RATA (${list.length} ${grpLabel})`,
+          'JUMLAH TOKO': totStores,
+          [`AVG THN LALU (${lyLabel})`]: Math.round(avgLY),
+          [`AVG TARGET (${tgtLabel})`]: Math.round(avgTgt),
+          [`AVG SPD RT (${spdLabel})`]: Math.round(avgSales),
+          'GROWTH VS THN LALU': Number(avgGrw.toFixed(2)),
+          'ACH %': Number(avgAch.toFixed(2))
+        });
         const wsR = XLSX.utils.json_to_sheet(resRows);
         wsR['!cols'] = [{ wch: 7 }, { wch: 28 }, { wch: 13 }, { wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 18 }, { wch: 10 }];
         XLSX.utils.book_append_sheet(wb, wsR, sheetName);
@@ -1296,11 +1315,11 @@
           `*5 toko terendah:*`,
           ...bot5.map((r, i) => `${i + 1}. ${r.kdtk} - ${r.nama} (${r.ach.toFixed(2)}%)`),
           ``,
-          `*3 AM Tertinggi:*`,
-          ...lastResumeAM.slice(0, 3).map((r, i) => `${i + 1}. ${r.name} (${r.ach.toFixed(2)}%)`),
+          `*3 AM Tertinggi (Total ${lastResumeAM.reduce((s,r)=>s+r.stores,0)} Toko):*`,
+          ...lastResumeAM.slice(0, 3).map((r, i) => `${i + 1}. ${r.name} (${r.ach.toFixed(2)}% • ${r.stores} toko)`),
           ``,
-          `*3 AS Tertinggi:*`,
-          ...lastResumeAS.slice(0, 3).map((r, i) => `${i + 1}. ${r.name} (${r.ach.toFixed(2)}%)`),
+          `*3 AS Tertinggi (Total ${lastResumeAS.reduce((s,r)=>s+r.stores,0)} Toko):*`,
+          ...lastResumeAS.slice(0, 3).map((r, i) => `${i + 1}. ${r.name} (${r.ach.toFixed(2)}% • ${r.stores} toko)`),
           ``,
           `terimakasih`
         ].join('\n');
