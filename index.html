@@ -366,7 +366,8 @@
     }
 
     function parseNataruText(text) {
-      const lines = String(text || '').split(/?
+      const lines = String(text || '').split(/
+?
 /);
       let currentBranch = 'DEFAULT';
       let detectedDate = '';
@@ -395,36 +396,45 @@
           continue;
         }
 
-        if (/^(=+|-+|page:|Kodetoko|Sales Realtime)/i.test(line)) continue;
+        if (/^(=+|-+|page:|Kodetoko|Sales Realtime|\[\d{1,2}[.:]\d{2})/i.test(line)) continue;
 
-        if (line.includes('|')) {
-          const parts = line.split('|').map(p => p.trim());
+        if (/[|¦│]/.test(line)) {
+          const parts = line.split(/[|¦│]/).map(p => p.trim());
           if (parts.length >= 5) {
             const rawStore = parts[0];
             if (!rawStore || /^Kodetoko/i.test(rawStore)) continue;
 
-            // Abaikan baris yang terpotong elipsis (…) jika angkanya tidak lengkap
-            const salesStr = parts[1];
-            const stdStr = parts[2];
-            const apcStr = parts[3];
-            const gmStr = parts[4];
-            if (salesStr.includes('…') || salesStr.includes('...') || stdStr === '') continue;
+            const salesStr = parts[1] || '0';
+            const stdStr = parts[2] || '0';
+            const apcStr = parts[3] || '0';
+            const gmStr = parts[4] || '0';
+            // Jika baris benar-benar terpotong tanpa angka sales yang valid, lewati
+            const hasAnyDigit = /\d/.test(salesStr) || /\d/.test(stdStr);
+            if (!hasAnyDigit) continue;
 
-            const dashIdx = rawStore.indexOf('-');
-            let kode = rawStore;
-            let nama = rawStore;
+            const cleanStore = rawStore.replace(/^\[[^\]]+\][^\-]*\s+/, '').trim();
+            const dashIdx = cleanStore.indexOf('-');
+            let kode = cleanStore;
+            let nama = cleanStore;
             if (dashIdx > 0) {
-              kode = rawStore.slice(0, dashIdx).trim().toUpperCase();
-              nama = rawStore.slice(dashIdx + 1).trim();
+              kode = cleanStore.slice(0, dashIdx).trim().toUpperCase();
+              nama = cleanStore.slice(dashIdx + 1).trim();
+            }
+
+            const salesVal = parseLooseNumber(salesStr);
+            const stdVal = parseLooseNumber(stdStr);
+            let apcVal = parseLooseNumber(apcStr);
+            if (!apcVal && stdVal !== 0 && salesVal !== 0) {
+              apcVal = salesVal / stdVal;
             }
 
             records.push({
               branch: currentBranch,
               kode,
               nama,
-              sales: parseLooseNumber(salesStr),
-              std: parseLooseNumber(stdStr),
-              apc: parseLooseNumber(apcStr),
+              sales: salesVal,
+              std: stdVal,
+              apc: apcVal,
               gm: parseLooseNumber(gmStr)
             });
           }
@@ -645,11 +655,11 @@
         `*Bottom 5 Sales:*`,
         ...bot5.map((r, i) => `${i + 1}. ${r.kode} - ${r.nama} (${fmtNum(r.sales)})`)
       ];
-      document.getElementById('waOutput').value = lines.join('
-');
+      document.getElementById('waOutput').value = lines.join('\n');
     }
 
     function processAll() {
+      try {
       const rawText = document.getElementById('rawInput').value;
       const { records, branches, detectedDate, detectedTime } = parseNataruText(rawText);
 
@@ -761,6 +771,11 @@
       }
 
       generateWA({ title, dateStr, timeStr, branchLabel, rows: filtered, grandTotal });
+      } catch (err) {
+        const st = document.getElementById('parseStatus');
+        st.className = 'status-bar warn';
+        st.textContent = 'Error memproses data: ' + err.message;
+      }
     }
 
     document.getElementById('fileInput').addEventListener('change', function(e) {
