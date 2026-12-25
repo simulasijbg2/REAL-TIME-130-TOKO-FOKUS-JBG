@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sales Realtime Toko Fokus Nataru 2026</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -53,7 +54,7 @@
 
     .container {
       width: 100%;
-      max-width: 1440px;
+      max-width: 1480px;
       margin: 20px auto;
       padding: 0 16px 40px;
       flex: 1;
@@ -61,11 +62,11 @@
 
     .grid-main {
       display: grid;
-      grid-template-columns: 420px 1fr;
+      grid-template-columns: 410px 1fr;
       gap: 20px;
       align-items: start;
     }
-    @media (max-width: 1024px) {
+    @media (max-width: 1080px) {
       .grid-main { grid-template-columns: 1fr; }
     }
 
@@ -114,7 +115,7 @@
     .btn-danger { background: #fee2e2; color: var(--danger); border-color: #fecaca; }
     .btn-danger:hover { background: #fecaca; }
 
-    textarea, input[type="text"], input[type="date"], select {
+    textarea, input[type="text"], select {
       width: 100%;
       padding: 8px 10px;
       border: 1px solid var(--border);
@@ -158,7 +159,6 @@
       margin-bottom: 4px;
     }
 
-    /* Preview Parts */
     .parts-container {
       display: flex;
       flex-direction: column;
@@ -198,6 +198,15 @@
       margin: 0 auto;
     }
 
+    .hint-code {
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      background: #f1f5f9;
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+
     .site-footer {
       background: #ffffff;
       border-top: 1px solid #e2e8f0;
@@ -216,15 +225,33 @@
       <div class="badge-rt">RT</div>
       <div>
         <h1>Sales Realtime Toko Fokus Nataru 2026</h1>
-        <p>Resume Per Toko • Otomatis Potong 3 Gambar untuk WhatsApp</p>
+        <p>Cabang Jombang</p>
       </div>
     </div>
   </header>
 
   <main class="container">
     <div class="grid-main">
-      <!-- KOLOM KIRI: INPUT & PENGATURAN -->
+      <!-- KOLOM KIRI -->
       <div>
+        <div class="card" style="display:none;">
+          <div class="card-title">
+            <span>1. Master Excel (GitHub Auto-Sync)</span>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn-primary" onclick="loadRemoteMaster(true)">Sync GitHub Excel</button>
+            <label class="file-label">
+              Upload Excel Lokal
+              <input type="file" id="masterFileInput" accept=".xlsx,.xls,.csv" style="display:none" />
+            </label>
+            <button type="button" onclick="downloadTemplateExcel()">Template .XLSX</button>
+          </div>
+          <div style="font-size:11.5px;color:#475569;line-height:1.45;">
+            Auto-load dari <span class="hint-code">./master.xlsx</span> (sheet <span class="hint-code">JBG</span>, format wide <b>HISTORY 2025</b> &amp; <b>TARGET 2026</b> per tanggal, fallback flat).
+          </div>
+          <div id="masterStatus" class="status-bar">Memeriksa master Excel di GitHub...</div>
+        </div>
+
         <div class="card">
           <div class="card-title">
             <span>1. Input Data Tarikan Bot</span>
@@ -237,7 +264,7 @@
             <button type="button" class="btn-primary" onclick="processAll()">Proses Data</button>
             <button type="button" class="btn-danger" onclick="clearInput()">Bersihkan</button>
           </div>
-          <textarea id="rawInput" class="mono" rows="13" placeholder="Paste hasil teks Sales Realtime toko Fokus Nataru 2026 di sini atau upload file .txt..."></textarea>
+          <textarea id="rawInput" class="mono" rows="11" placeholder="Paste hasil teks Sales Realtime toko Fokus Nataru 2026 di sini atau upload file .txt..."></textarea>
           <div id="parseStatus" class="status-bar">Menunggu input data...</div>
         </div>
 
@@ -247,40 +274,23 @@
           </div>
           <div class="form-grid">
             <div class="form-group">
-              <label>Judul Laporan</label>
-              <input type="text" id="reportTitle" value="SALES REALTIME TOKO FOKUS NATARU 2026" oninput="processAll()" />
-            </div>
-            <div class="form-group">
-              <label>Tanggal</label>
+              <label>Tanggal Laporan</label>
               <input type="text" id="reportDate" value="2026-12-24" placeholder="YYYY-MM-DD" oninput="processAll()" />
             </div>
-          </div>
-          <div class="form-grid">
             <div class="form-group">
               <label>Update Jam</label>
               <input type="text" id="reportTime" value="17.00" placeholder="17.00" oninput="processAll()" />
             </div>
-            <div class="form-group">
-              <label>Filter Cabang</label>
-              <select id="branchFilter" onchange="processAll()">
-                <option value="ALL">Semua Cabang</option>
-              </select>
-            </div>
           </div>
           <div class="form-grid">
             <div class="form-group">
-              <label>Urutkan Berdasarkan</label>
-              <select id="sortMode" onchange="processAll()">
-                <option value="sales_desc" selected>Sales Tertinggi</option>
-                <option value="sales_asc">Sales Terendah</option>
-                <option value="std_desc">STD Tertinggi</option>
-                <option value="apc_desc">APC Tertinggi</option>
-                <option value="gm_desc">GM% Tertinggi</option>
-                <option value="branch_sales">Cabang lalu Sales Tertinggi</option>
+              <label>Filter DC / Cabang</label>
+              <select id="branchFilter" onchange="processAll()">
+                <option value="ALL">Semua DC</option>
               </select>
             </div>
             <div class="form-group">
-              <label>Jumlah Potongan Gambar</label>
+              <label>Potongan Gambar</label>
               <select id="splitCount" onchange="processAll()">
                 <option value="3" selected>3 Gambar (Optimal WA)</option>
                 <option value="2">2 Gambar</option>
@@ -289,27 +299,43 @@
               </select>
             </div>
           </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Urutkan</label>
+              <select id="sortMode" onchange="processAll()">
+                <option value="ach_desc" selected>ACH % Tertinggi</option>
+                <option value="sales_desc">SPD Real Time Tertinggi</option>
+                <option value="growth_desc">Growth % Tertinggi</option>
+                <option value="kdtk_asc">Kode Toko (A-Z)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Label Header Thn Lalu</label>
+              <input type="text" id="lastYearHeaderDate" value="" placeholder="Otomatis dari Master/Teks" oninput="processAll()" />
+            </div>
+          </div>
           <div class="form-group">
             <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;">
               <input type="checkbox" id="autoSyncMeta" checked onchange="processAll()" />
-              Otomatis baca Tanggal &amp; Jam Update dari teks
+              Otomatis baca Tanggal &amp; Jam dari teks
             </label>
           </div>
         </div>
       </div>
 
-      <!-- KOLOM KANAN: PREVIEW 3 GAMBAR & TEKS WA -->
+      <!-- KOLOM KANAN -->
       <div>
         <div class="card">
           <div class="card-title">
-            <span>Preview Laporan Per Toko (<span id="totalTokoBadge">0</span> Toko)</span>
+            <span>Preview Laporan (<span id="totalTokoBadge">0</span> Toko)</span>
             <div class="btn-group" style="margin:0;">
-              <button type="button" class="btn-primary" onclick="downloadAllParts()">Download Semua (3 Gambar)</button>
+              <button type="button" class="btn-success" onclick="downloadExcelReport()">Download Excel</button>
+              <button type="button" class="btn-primary" onclick="downloadAllParts()">Download Semua Gambar</button>
             </div>
           </div>
           <div id="actionFeedback" class="status-bar" style="margin-top:0;margin-bottom:12px;display:none;"></div>
           <div id="partsContainer" class="parts-container">
-            <div class="status-bar">Belum ada data untuk ditampilkan. Silakan paste teks laporan atau upload file .txt.</div>
+            <div class="status-bar">Belum ada data untuk ditampilkan.</div>
           </div>
         </div>
 
@@ -318,7 +344,7 @@
             <span>Ketikan Ringkasan WA</span>
             <button type="button" class="btn-success" onclick="copyWAText()">Salin Teks</button>
           </div>
-          <textarea id="waOutput" class="mono" rows="15" readonly></textarea>
+          <textarea id="waOutput" class="mono" rows="12" readonly></textarea>
         </div>
       </div>
     </div>
@@ -329,7 +355,11 @@
   </footer>
 
   <script>
+    let masterByDate = {}; // { '2026-12-24': { lastYearDate: '2025-12-24', stores: { 'T9S9': { dc, kdtk, nama, am, as, thnLalu, target } } } }
+    let masterDefaultStores = {}; // fallback if exact date not found
     let renderedCanvases = [];
+    let lastCombinedRows = [];
+    let lastSummaryMeta = null;
 
     function clearInput() {
       document.getElementById('rawInput').value = '';
@@ -346,7 +376,6 @@
       if (s.startsWith('-')) { isNeg = true; s = s.slice(1).trim(); }
       s = s.replace(/[^\d.,]/g, '');
       if (!s) return 0;
-
       if (s.includes('.') && s.includes(',')) {
         s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
       } else if (s.includes(',')) {
@@ -357,18 +386,229 @@
         if (parts.length > 2 || (parts[1] && parts[1].length === 3)) s = s.replace(/\./g, '');
       }
       const n = parseFloat(s);
-      if (!isFinite(n)) return 0;
-      return isNeg ? -n : n;
+      return isFinite(n) ? (isNeg ? -n : n) : 0;
     }
 
     function fmtNum(n) {
       return Math.round(n).toLocaleString('en-US');
     }
 
+    function normalizeIsoDate(raw) {
+      if (!raw) return '';
+      if (typeof raw === 'number' && raw > 20000) {
+        const dt = new Date(Math.floor(raw - 25569) * 86400 * 1000);
+        if (!isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+      }
+      const s = String(raw).trim();
+      if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) {
+        const [y, m, d] = s.split('-');
+        return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+      }
+      const mSlash = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+      if (mSlash) {
+        let y = mSlash[3];
+        if (y.length === 2) y = '20' + y;
+        return `${y}-${mSlash[2].padStart(2, '0')}-${mSlash[1].padStart(2, '0')}`;
+      }
+      return '';
+    }
+
+    function formatShortDate(iso) {
+      const norm = normalizeIsoDate(iso);
+      if (!norm) return String(iso || '');
+      const [y, m, d] = norm.split('-');
+      const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+      const mi = parseInt(m, 10) - 1;
+      return `${parseInt(d, 10)} ${months[mi] || m} ${y}`;
+    }
+
+    function guessLastYearDate(iso) {
+      const norm = normalizeIsoDate(iso);
+      if (!norm) return '';
+      const [y, m, d] = norm.split('-');
+      return `${parseInt(y, 10) - 1}-${m}-${d}`;
+    }
+
+    function parseMasterWorkbook(arrayBuffer, sourceName) {
+      const wb = XLSX.read(arrayBuffer, { type: 'array', cellDates: false });
+      const sheetName = wb.SheetNames.includes('JBG')
+        ? 'JBG'
+        : (wb.SheetNames.find(n => n.toLowerCase().includes('master')) || wb.SheetNames[0]);
+      const matrix = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+      if (!matrix.length) return 0;
+
+      masterByDate = {};
+      masterDefaultStores = {};
+      let count = 0;
+
+      // Deteksi layout wide JBG: Row 0 punya HISTORY 2025 & TARGET 2026, Row 1 punya tanggal
+      const row0 = matrix[0].map(v => String(v || '').trim().toUpperCase());
+      const row1 = (matrix[1] || []).map(v => normalizeIsoDate(v));
+      const hasWideHistoryTarget = row0.some(v => v.includes('HISTORY')) && row0.some(v => v.includes('TARGET'));
+
+      if (hasWideHistoryTarget) {
+        const histCols = {};
+        const tgtCols = {};
+        let mode = '';
+        for (let c = 6; c < row0.length; c++) {
+          if (row0[c].includes('HISTORY')) mode = 'HIST';
+          else if (row0[c].includes('TARGET')) mode = 'TGT';
+          const dt = row1[c];
+          if (!dt) continue;
+          if (mode === 'HIST') histCols[dt] = c;
+          if (mode === 'TGT') tgtCols[dt] = c;
+        }
+
+        const allDates = Array.from(new Set([...Object.keys(histCols), ...Object.keys(tgtCols)])).sort();
+
+        for (let r = 2; r < matrix.length; r++) {
+          const row = matrix[r];
+          if (!row || !row.length) continue;
+          const kdtkRaw = String(row[2] || '').trim().toUpperCase();
+          if (!kdtkRaw || kdtkRaw === 'KDTK') continue;
+          const kdtk = kdtkRaw.split('-')[0].trim();
+
+          const dc = String(row[1] || '').trim().toUpperCase();
+          const nama = String(row[3] || '').trim() || kdtk;
+          const am = String(row[4] || '').trim();
+          const asSpv = String(row[5] || '').trim();
+
+          let firstLy = 0;
+          let firstTgt = 0;
+
+          for (const dt of allDates) {
+            const cHist = histCols[dt];
+            const cTgt = tgtCols[dt];
+            const thnLalu = cHist !== undefined ? parseLooseNumber(row[cHist]) : 0;
+            const target = cTgt !== undefined ? parseLooseNumber(row[cTgt]) : 0;
+            if (!firstLy && thnLalu) firstLy = thnLalu;
+            if (!firstTgt && target) firstTgt = target;
+
+            const [y, m, d] = dt.split('-');
+            const dt2026 = `${parseInt(y, 10) + 1}-${m}-${d}`;
+            const dt2025 = `${parseInt(y, 10) - 1}-${m}-${d}`;
+
+            const entry = { dc, kdtk, nama, am, as: asSpv, thnLalu, target };
+
+            // Simpan untuk tanggal 2025 (key di sheet) dan pasangan 2026
+            for (const targetKey of [dt, dt2026]) {
+              if (!masterByDate[targetKey]) {
+                masterByDate[targetKey] = { lastYearDate: dt, stores: {} };
+              }
+              masterByDate[targetKey].stores[kdtk] = entry;
+            }
+            if (!masterByDate[dt2025]) {
+              masterByDate[dt2025] = { lastYearDate: dt2025, stores: {} };
+            }
+            count++;
+          }
+
+          masterDefaultStores[kdtk] = { dc, kdtk, nama, am, as: asSpv, thnLalu: firstLy, target: firstTgt };
+        }
+
+        const st = document.getElementById('masterStatus');
+        st.className = 'status-bar ok';
+        st.textContent = `Master JBG aktif: ${sourceName} (sheet ${sheetName}, ${Object.keys(masterDefaultStores).length} toko, ${allDates.length} tanggal).`;
+        return count;
+      }
+
+      // Fallback layout flat/long (tanggal, dc, kdtk, nama_toko, am, as, thn_lalu, target)
+      const headers = matrix[0].map(h =>
+        String(h || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+      );
+      const idx = (names, fb) => {
+        for (const n of names) {
+          const i = headers.indexOf(n);
+          if (i >= 0) return i;
+        }
+        return fb;
+      };
+
+      const iDate = idx(['tanggal', 'tgl', 'date'], 0);
+      const iDc = idx(['dc', 'cabang', 'kode_dc'], 1);
+      const iKdtk = idx(['kdtk', 'kode_toko', 'kode', 'toko'], 2);
+      const iNama = idx(['nama_toko', 'nama', 'store_name'], 3);
+      const iAm = idx(['am', 'area_manager'], 4);
+      const iAs = idx(['as', 'area_spv', 'spv'], 5);
+      const iLy = idx(['thn_lalu', 'tahun_lalu', 'sales_thn_lalu', 'hist_thn_lalu'], 6);
+      const iTgt = idx(['target', 'tgt', 'target_sales'], 7);
+      const iRefLy = idx(['tgl_thn_lalu', 'tanggal_thn_lalu', 'ref_thn_lalu'], -1);
+
+      for (let r = 1; r < matrix.length; r++) {
+        const row = matrix[r];
+        if (!row || !row.length) continue;
+        const kdtkRaw = String(row[iKdtk] || '').trim().toUpperCase();
+        if (!kdtkRaw) continue;
+        const kdtk = kdtkRaw.split('-')[0].trim();
+
+        const isoDate = normalizeIsoDate(row[iDate]) || 'DEFAULT';
+        const dc = String(row[iDc] || '').trim().toUpperCase();
+        const nama = String(row[iNama] || '').trim() || kdtk;
+        const am = String(row[iAm] || '').trim();
+        const asSpv = String(row[iAs] || '').trim();
+        const thnLalu = parseLooseNumber(row[iLy]);
+        const target = parseLooseNumber(row[iTgt]);
+        const refLy = iRefLy >= 0 ? normalizeIsoDate(row[iRefLy]) : '';
+
+        const entry = { dc, kdtk, nama, am, as: asSpv, thnLalu, target };
+        masterDefaultStores[kdtk] = entry;
+
+        if (!masterByDate[isoDate]) {
+          masterByDate[isoDate] = { lastYearDate: refLy || guessLastYearDate(isoDate), stores: {} };
+        }
+        masterByDate[isoDate].stores[kdtk] = entry;
+        count++;
+      }
+
+      const st = document.getElementById('masterStatus');
+      st.className = 'status-bar ok';
+      st.textContent = `Master aktif: ${sourceName} (${count} baris, ${Object.keys(masterByDate).length} tanggal).`;
+      return count;
+    }
+
+    async function loadRemoteMaster(isManual = false) {
+      const st = document.getElementById('masterStatus');
+      if (window.location.protocol === 'file:') {
+        st.className = 'status-bar warn';
+        st.textContent = 'Mode file lokal: gunakan "Upload Excel Lokal" atau jalankan di GitHub Pages.';
+        return;
+      }
+      if (isManual) {
+        st.className = 'status-bar';
+        st.textContent = 'Menyinkronkan master.xlsx dari GitHub...';
+      }
+      const candidates = ['master.xlsx', 'master_nataru.xlsx'];
+      for (const fname of candidates) {
+        try {
+          const res = await fetch(`./${fname}?t=${Date.now()}`, { cache: 'no-store' });
+          if (res.ok && typeof XLSX !== 'undefined') {
+            const buf = await res.arrayBuffer();
+            const n = parseMasterWorkbook(buf, `${fname} (GitHub)`);
+            if (n > 0) {
+              processAll();
+              return;
+            }
+          }
+        } catch (e) {}
+      }
+      st.className = 'status-bar warn';
+      st.textContent = 'File master.xlsx belum ditemukan di GitHub. Anda bisa upload Excel lokal.';
+    }
+
+    function downloadTemplateExcel() {
+      if (typeof XLSX === 'undefined') return alert('SheetJS belum termuat.');
+      const dates = ['2025-12-24', '2025-12-25'];
+      const header0 = ['NO', 'DC', 'KDTK', 'NAMA TOKO', 'AM', 'AS', 'HISTORY 2025', ...Array(dates.length - 1).fill(''), 'TARGET 2026', ...Array(dates.length - 1).fill('')];
+      const header1 = ['NO', 'DC', 'KDTK', 'NAMA TOKO', 'AM', 'AS', ...dates, ...dates];
+      const row = [1, 'G148', 'F48L', 'VETERAN BLITAR', 'AHIR SUSILO SUDARMAN', 'BAYU ASMORO', 28240228, 28807122, 27894146, 28454093];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet([header0, header1, row]);
+      XLSX.utils.book_append_sheet(wb, ws, 'JBG');
+      XLSX.writeFile(wb, 'master_JBG_template.xlsx');
+    }
+
     function parseNataruText(text) {
-      const lines = String(text || '').split(/
-?
-/);
+      const lines = String(text || '').split(/\r?\n/);
       let currentBranch = 'DEFAULT';
       let detectedDate = '';
       let detectedTime = '';
@@ -380,10 +620,7 @@
         if (!line) continue;
 
         const mDate = line.match(/^Tanggal\s*:\s*(\S+)/i);
-        if (mDate && !detectedDate) {
-          detectedDate = mDate[1].trim();
-          continue;
-        }
+        if (mDate && !detectedDate) { detectedDate = mDate[1].trim(); continue; }
         const mBranch = line.match(/^Cabang\s*:\s*(\S+)/i);
         if (mBranch) {
           currentBranch = mBranch[1].trim().toUpperCase();
@@ -391,101 +628,84 @@
           continue;
         }
         const mTime = line.match(/Update\s*jam\s*([0-9:.]+)/i);
-        if (mTime && !detectedTime) {
-          detectedTime = mTime[1].trim();
-          continue;
-        }
+        if (mTime && !detectedTime) { detectedTime = mTime[1].trim(); continue; }
 
         if (/^(=+|-+|page:|Kodetoko|Sales Realtime|\[\d{1,2}[.:]\d{2})/i.test(line)) continue;
 
         if (/[|¦│]/.test(line)) {
           const parts = line.split(/[|¦│]/).map(p => p.trim());
-          if (parts.length >= 5) {
+          if (parts.length >= 2) {
             const rawStore = parts[0];
             if (!rawStore || /^Kodetoko/i.test(rawStore)) continue;
-
             const salesStr = parts[1] || '0';
             const stdStr = parts[2] || '0';
-            const apcStr = parts[3] || '0';
-            const gmStr = parts[4] || '0';
-            // Jika baris benar-benar terpotong tanpa angka sales yang valid, lewati
-            const hasAnyDigit = /\d/.test(salesStr) || /\d/.test(stdStr);
-            if (!hasAnyDigit) continue;
+            if (!/\d/.test(salesStr) && !/\d/.test(stdStr)) continue;
 
             const cleanStore = rawStore.replace(/^\[[^\]]+\][^\-]*\s+/, '').trim();
             const dashIdx = cleanStore.indexOf('-');
-            let kode = cleanStore;
-            let nama = cleanStore;
-            if (dashIdx > 0) {
-              kode = cleanStore.slice(0, dashIdx).trim().toUpperCase();
-              nama = cleanStore.slice(dashIdx + 1).trim();
-            }
-
-            const salesVal = parseLooseNumber(salesStr);
-            const stdVal = parseLooseNumber(stdStr);
-            let apcVal = parseLooseNumber(apcStr);
-            if (!apcVal && stdVal !== 0 && salesVal !== 0) {
-              apcVal = salesVal / stdVal;
-            }
+            const kdtk = (dashIdx > 0 ? cleanStore.slice(0, dashIdx) : cleanStore).trim().toUpperCase();
+            const namaText = (dashIdx > 0 ? cleanStore.slice(dashIdx + 1) : cleanStore).trim();
 
             records.push({
-              branch: currentBranch,
-              kode,
-              nama,
-              sales: salesVal,
-              std: stdVal,
-              apc: apcVal,
-              gm: parseLooseNumber(gmStr)
+              dc: currentBranch,
+              kdtk,
+              namaText,
+              sales: parseLooseNumber(salesStr),
+              std: parseLooseNumber(stdStr),
+              apc: parseLooseNumber(parts[3] || '0'),
+              gm: parseLooseNumber(parts[4] || '0')
             });
           }
         }
       }
-
       return { records, branches: Array.from(seenBranches).sort(), detectedDate, detectedTime };
     }
 
     function updateBranchDropdown(branches) {
       const sel = document.getElementById('branchFilter');
       const prev = sel.value || 'ALL';
-      sel.innerHTML = '<option value="ALL">Semua Cabang (' + branches.length + ')</option>';
+      sel.innerHTML = '<option value="ALL">Semua DC (' + branches.length + ')</option>';
       branches.forEach(b => {
         const opt = document.createElement('option');
         opt.value = b;
-        opt.textContent = 'Cabang ' + b;
+        opt.textContent = 'DC ' + b;
         sel.appendChild(opt);
       });
-      if (branches.includes(prev)) sel.value = prev;
-      else sel.value = 'ALL';
+      sel.value = branches.includes(prev) ? prev : 'ALL';
     }
 
-    function getGmBg(gm) {
-      if (gm >= 35) return '#bbf7d0';
-      if (gm >= 25) return '#fef08a';
-      if (gm >= 20) return '#fed7aa';
-      return '#fecaca';
+    function getAchColor(ach) {
+      if (ach >= 100) return '#22c55e';
+      if (ach >= 90) return '#86efac';
+      if (ach >= 80) return '#fef08a';
+      if (ach >= 70) return '#fed7aa';
+      return '#fca5a5';
     }
 
-    function drawPartCanvas({ title, dateStr, timeStr, branchLabel, partIdx, totalParts, rows, startNo, grandTotal, isLastPart }) {
+    function drawPartCanvas({ lyLabel, tgtLabel, spdLabel, reportDate, reportTime, branchLabel, partIdx, totalParts, totalStores, rows, startNo, avgRow, isLastPart }) {
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
 
       const cols = [
-        { key: 'no', w: 46, label: 'NO' },
-        { key: 'branch', w: 72, label: 'CAB' },
-        { key: 'kode', w: 74, label: 'KODE' },
-        { key: 'nama', w: 230, label: 'NAMA TOKO' },
-        { key: 'sales', w: 120, label: 'SALES (Rp)' },
-        { key: 'std', w: 70, label: 'STD' },
-        { key: 'apc', w: 88, label: 'APC (Rp)' },
-        { key: 'gm', w: 66, label: 'GM%' }
+        { key: 'no', w: 42, label: 'NO' },
+        { key: 'dc', w: 54, label: 'DC' },
+        { key: 'kdtk', w: 62, label: 'KDTK' },
+        { key: 'nama', w: 225, label: 'NAMA TOKO' },
+        { key: 'am', w: 155, label: 'AM' },
+        { key: 'as', w: 165, label: 'AS' },
+        { key: 'ly', w: 102, label: 'THN LALU', sub: lyLabel },
+        { key: 'tgt', w: 102, label: 'TARGET', sub: tgtLabel },
+        { key: 'spd', w: 108, label: 'SPD REAL TIME', sub: spdLabel },
+        { key: 'grw', w: 92, label: 'GROWTH %', sub: 'VS TH LL' },
+        { key: 'ach', w: 72, label: 'ACH %' }
       ];
 
       const totalW = cols.reduce((s, c) => s + c.w, 0);
-      const topH = 66;
-      const headH = 30;
-      const rowH = 26;
-      const extraTotalH = isLastPart ? rowH : 0;
-      const totalH = topH + headH + (rows.length * rowH) + extraTotalH + 10;
+      const bannerH = 56;
+      const headH = 38;
+      const rowH = 24;
+      const extraAvg = isLastPart ? rowH : 0;
+      const totalH = bannerH + headH + rows.length * rowH + extraAvg + 4;
 
       const scale = 2;
       canvas.width = totalW * scale;
@@ -495,93 +715,105 @@
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, totalW, totalH);
 
-      // Header Banner
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, totalW, topH);
-      ctx.fillStyle = '#facc15';
-      ctx.font = 'bold 16px Calibri, Arial, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(title.toUpperCase(), 14, 23);
-
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = 'bold 12.5px Calibri, Arial, sans-serif';
-      ctx.fillText(`Tanggal: ${dateStr}   |   Cabang: ${branchLabel}   |   Update Jam: ${timeStr}`, 14, 47);
-
-      ctx.fillStyle = '#38bdf8';
-      ctx.font = 'bold 13px Calibri, Arial, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(`Bagian ${partIdx} / ${totalParts}`, totalW - 14, 23);
-
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '12px Calibri, Arial, sans-serif';
-      ctx.fillText(`Toko #${startNo} - #${startNo + rows.length - 1}`, totalW - 14, 47);
-
       function cell(x, y, w, h, text, opts = {}) {
         if (opts.bg) {
           ctx.fillStyle = opts.bg;
           ctx.fillRect(x, y, w, h);
         }
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 0.8;
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 0.7;
         ctx.strokeRect(x, y, w, h);
 
         ctx.fillStyle = opts.color || '#0f172a';
-        ctx.font = `${opts.bold ? 'bold ' : ''}${opts.size || 12.5}px Calibri, Arial, sans-serif`;
+        ctx.font = `${opts.bold ? 'bold ' : ''}${opts.size || 11.5}px Calibri, Arial, sans-serif`;
         ctx.textBaseline = 'middle';
-        if (opts.align === 'left') {
+        if (opts.sub) {
+          ctx.textAlign = 'center';
+          ctx.fillText(String(text), x + w / 2, y + h * 0.34);
+          ctx.font = '10px Calibri, Arial, sans-serif';
+          ctx.fillText(String(opts.sub), x + w / 2, y + h * 0.74);
+        } else if (opts.align === 'left') {
           ctx.textAlign = 'left';
-          ctx.fillText(String(text), x + 7, y + h / 2);
+          ctx.fillText(String(text), x + 5, y + h / 2);
         } else if (opts.align === 'right') {
           ctx.textAlign = 'right';
-          ctx.fillText(String(text), x + w - 7, y + h / 2);
+          ctx.fillText(String(text), x + w - 5, y + h / 2);
         } else {
           ctx.textAlign = 'center';
           ctx.fillText(String(text), x + w / 2, y + h / 2);
         }
       }
 
-      // Column Header
-      let y = topH;
+      // Banner judul seperti versi awal
+      ctx.fillStyle = '#0b1526';
+      ctx.fillRect(0, 0, totalW, bannerH);
+
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 16px Calibri, Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SALES REALTIME TOKO FOKUS NATARU 2026', 14, 19);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px Calibri, Arial, sans-serif';
+      ctx.fillText(`Tanggal: ${reportDate}   |   Cabang: ${branchLabel}   |   Update Jam: ${reportTime}`, 14, 42);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 14px Calibri, Arial, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`Bagian ${partIdx} / ${totalParts}`, totalW - 14, 19);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '11.5px Calibri, Arial, sans-serif';
+      ctx.fillText(`Toko #${startNo} - #${startNo + rows.length - 1}`, totalW - 14, 42);
+
+      // Header 11 kolom sesuai gambar
       let x = 0;
       cols.forEach(c => {
-        cell(x, y, c.w, headH, c.label, { bg: '#facc15', bold: true, color: '#000000', size: 12.5 });
+        cell(x, bannerH, c.w, headH, c.label, { sub: c.sub || '', bg: '#e2e8f0', bold: true, size: 11 });
         x += c.w;
       });
-      y += headH;
 
-      // Rows
+      let y = bannerH + headH;
       rows.forEach((r, idx) => {
-        const bg = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
         x = 0;
         const no = startNo + idx;
+        const grwText = r.growth < 0 ? `(${Math.abs(r.growth).toFixed(2)})` : r.growth.toFixed(2);
+        const grwColor = r.growth < 0 ? '#dc2626' : '#15803d';
+        const achBg = getAchColor(r.ach);
+
         cols.forEach(c => {
-          if (c.key === 'no') cell(x, y, c.w, rowH, no, { bg, bold: true });
-          else if (c.key === 'branch') cell(x, y, c.w, rowH, r.branch, { bg, bold: true, color: '#1e3a8a' });
-          else if (c.key === 'kode') cell(x, y, c.w, rowH, r.kode, { bg, bold: true });
-          else if (c.key === 'nama') cell(x, y, c.w, rowH, r.nama, { bg, align: 'left', size: 12 });
-          else if (c.key === 'sales') cell(x, y, c.w, rowH, fmtNum(r.sales), { bg, align: 'right', bold: true });
-          else if (c.key === 'std') cell(x, y, c.w, rowH, fmtNum(r.std), { bg, align: 'right', color: r.std < 0 ? '#dc2626' : '#0f172a' });
-          else if (c.key === 'apc') cell(x, y, c.w, rowH, fmtNum(r.apc), { bg, align: 'right', color: r.apc < 0 ? '#dc2626' : '#0f172a' });
-          else if (c.key === 'gm') cell(x, y, c.w, rowH, r.gm + '%', { bg: getGmBg(r.gm), bold: true });
+          if (c.key === 'no') cell(x, y, c.w, rowH, no, { bold: true });
+          else if (c.key === 'dc') cell(x, y, c.w, rowH, r.dc, { bold: true });
+          else if (c.key === 'kdtk') cell(x, y, c.w, rowH, r.kdtk, { bold: true });
+          else if (c.key === 'nama') cell(x, y, c.w, rowH, r.nama, { align: 'left', size: 10.5 });
+          else if (c.key === 'am') cell(x, y, c.w, rowH, r.am, { align: 'left', size: 10.5 });
+          else if (c.key === 'as') cell(x, y, c.w, rowH, r.as, { align: 'left', size: 10.5 });
+          else if (c.key === 'ly') cell(x, y, c.w, rowH, fmtNum(r.thnLalu), { align: 'right' });
+          else if (c.key === 'tgt') cell(x, y, c.w, rowH, fmtNum(r.target), { align: 'right' });
+          else if (c.key === 'spd') cell(x, y, c.w, rowH, fmtNum(r.sales), { align: 'right', bold: true });
+          else if (c.key === 'grw') cell(x, y, c.w, rowH, grwText, { align: 'right', color: grwColor, bold: true });
+          else if (c.key === 'ach') cell(x, y, c.w, rowH, r.ach.toFixed(2), { bg: achBg, bold: true });
           x += c.w;
         });
         y += rowH;
       });
 
-      // Grand Total on last part
       if (isLastPart) {
         x = 0;
-        const labelW = cols[0].w + cols[1].w + cols[2].w + cols[3].w;
-        cell(x, y, labelW, rowH, `TOTAL / RATA-RATA (${grandTotal.count} TOKO)`, { bg: '#facc15', bold: true, color: '#000' });
-        x += labelW;
-        cell(x, y, cols[4].w, rowH, fmtNum(grandTotal.sales), { bg: '#facc15', bold: true, align: 'right', color: '#000' });
-        x += cols[4].w;
-        cell(x, y, cols[5].w, rowH, fmtNum(grandTotal.std), { bg: '#facc15', bold: true, align: 'right', color: '#000' });
-        x += cols[5].w;
-        cell(x, y, cols[6].w, rowH, fmtNum(grandTotal.apc), { bg: '#facc15', bold: true, align: 'right', color: '#000' });
+        const mergeW = cols.slice(0, 6).reduce((s, c) => s + c.w, 0);
+        cell(x, y, mergeW, rowH, `TOTAL (${totalStores} TOKO)`, { bg: '#facc15', bold: true });
+        x += mergeW;
+        const avgGrwText = avgRow.growth < 0 ? `(${Math.abs(avgRow.growth).toFixed(2)})` : avgRow.growth.toFixed(2);
+        cell(x, y, cols[6].w, rowH, fmtNum(avgRow.thnLalu), { bg: '#facc15', bold: true, align: 'right' });
         x += cols[6].w;
-        cell(x, y, cols[7].w, rowH, grandTotal.gm.toFixed(1) + '%', { bg: '#facc15', bold: true, color: '#000' });
+        cell(x, y, cols[7].w, rowH, fmtNum(avgRow.target), { bg: '#facc15', bold: true, align: 'right' });
+        x += cols[7].w;
+        cell(x, y, cols[8].w, rowH, fmtNum(avgRow.sales), { bg: '#facc15', bold: true, align: 'right' });
+        x += cols[8].w;
+        cell(x, y, cols[9].w, rowH, avgGrwText, { bg: '#facc15', bold: true, align: 'right', color: avgRow.growth < 0 ? '#dc2626' : '#15803d' });
+        x += cols[9].w;
+        cell(x, y, cols[10].w, rowH, avgRow.ach.toFixed(2), { bg: '#facc15', bold: true });
       }
 
       return canvas;
@@ -601,25 +833,12 @@
       link.click();
     }
 
-    async function copyCanvas(canvas, partNum) {
-      try {
-        canvas.toBlob(async blob => {
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-          showFeedback(`Gambar Bagian ${partNum} berhasil disalin! Silakan Paste (Ctrl+V) di WhatsApp.`);
-        });
-      } catch (e) {
-        showFeedback(`Browser memblokir salin gambar langsung. Gunakan tombol Download pada Bagian ${partNum}.`, false);
-      }
-    }
-
     function downloadAllParts() {
       if (!renderedCanvases.length) return showFeedback('Belum ada gambar untuk di-download.', false);
       const dateStr = (document.getElementById('reportDate').value || 'laporan').replace(/[^\w-]/g, '');
-      const branch = document.getElementById('branchFilter').value;
-      renderedCanvases.forEach((cv, idx) => {
-        setTimeout(() => {
-          downloadCanvas(cv, `Nataru_${branch}_${dateStr}_Part${idx + 1}.png`);
-        }, idx * 250);
+      const dc = document.getElementById('branchFilter').value;
+      renderedCanvases.forEach((cv, i) => {
+        setTimeout(() => downloadCanvas(cv, `Nataru_${dc}_${dateStr}_Part${i + 1}.png`), i * 250);
       });
       showFeedback(`Mengunduh ${renderedCanvases.length} gambar laporan...`);
     }
@@ -627,174 +846,251 @@
     function copyWAText() {
       const ta = document.getElementById('waOutput');
       ta.select();
-      navigator.clipboard.writeText(ta.value).then(() => {
-        showFeedback('Ketikan ringkasan WA berhasil disalin!');
-      });
+      navigator.clipboard.writeText(ta.value).then(() => showFeedback('Ketikan ringkasan WA berhasil disalin!'));
     }
 
-    function generateWA({ title, dateStr, timeStr, branchLabel, rows, grandTotal }) {
-      const top5 = rows.slice(0, 5);
-      const bot5 = rows.length >= 5 ? rows.slice(-5).reverse() : [...rows].reverse();
+    function downloadExcelReport() {
+      if (typeof XLSX === 'undefined') return showFeedback('Library SheetJS belum termuat.', false);
+      if (!lastCombinedRows.length || !lastSummaryMeta) return showFeedback('Belum ada data untuk di-export ke Excel.', false);
 
-      const lines = [
-        `*${title}*`,
-        `Tanggal : ${dateStr}`,
-        `Cabang  : ${branchLabel}`,
-        `Update  : Jam ${timeStr}`,
-        `Total   : ${grandTotal.count} Toko`,
-        ``,
-        `*Ringkasan:*`,
-        `Total Sales : Rp ${fmtNum(grandTotal.sales)}`,
-        `Total STD   : ${fmtNum(grandTotal.std)}`,
-        `Avg APC     : Rp ${fmtNum(grandTotal.apc)}`,
-        `Avg GM%     : ${grandTotal.gm.toFixed(1)}%`,
-        ``,
-        `*Top 5 Sales:*`,
-        ...top5.map((r, i) => `${i + 1}. ${r.kode} - ${r.nama} (${fmtNum(r.sales)})`),
-        ``,
-        `*Bottom 5 Sales:*`,
-        ...bot5.map((r, i) => `${i + 1}. ${r.kode} - ${r.nama} (${fmtNum(r.sales)})`)
+      const { isoDate, timeStr, branchLabel, lyLabel, tgtLabel, spdLabel, avgRow } = lastSummaryMeta;
+      const rows = lastCombinedRows.map((r, idx) => ({
+        'NO': idx + 1,
+        'DC': r.dc,
+        'KDTK': r.kdtk,
+        'NAMA TOKO': r.nama,
+        'AM': r.am,
+        'AS': r.as,
+        [`THN LALU (${lyLabel})`]: Math.round(r.thnLalu),
+        [`TARGET (${tgtLabel})`]: Math.round(r.target),
+        [`SPD REAL TIME (${spdLabel})`]: Math.round(r.sales),
+        'GROWTH % (VS TH LL)': Number(r.growth.toFixed(2)),
+        'ACH %': Number(r.ach.toFixed(2))
+      }));
+
+      rows.push({
+        'NO': '',
+        'DC': '',
+        'KDTK': '',
+        'NAMA TOKO': `TOTAL (${lastCombinedRows.length} TOKO)`,
+        'AM': '',
+        'AS': '',
+        [`THN LALU (${lyLabel})`]: Math.round(avgRow.thnLalu),
+        [`TARGET (${tgtLabel})`]: Math.round(avgRow.target),
+        [`SPD REAL TIME (${spdLabel})`]: Math.round(avgRow.sales),
+        'GROWTH % (VS TH LL)': Number(avgRow.growth.toFixed(2)),
+        'ACH %': Number(avgRow.ach.toFixed(2))
+      });
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!cols'] = [
+        { wch: 6 }, { wch: 8 }, { wch: 9 }, { wch: 30 }, { wch: 22 }, { wch: 22 },
+        { wch: 18 }, { wch: 18 }, { wch: 20 }, { wch: 18 }, { wch: 10 }
       ];
-      document.getElementById('waOutput').value = lines.join('\n');
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Nataru Realtime');
+
+      const safeDate = String(isoDate || 'laporan').replace(/[^\w-]/g, '');
+      const safeDc = String(branchLabel || 'ALL').replace(/[^\w-]/g, '');
+      const fname = `Nataru_${safeDc}_${safeDate}_${String(timeStr || '').replace(/[^\w.-]/g, '')}.xlsx`;
+      XLSX.writeFile(wb, fname);
+      showFeedback(`File Excel berhasil diunduh: ${fname}`);
     }
 
     function processAll() {
       try {
-      const rawText = document.getElementById('rawInput').value;
-      const { records, branches, detectedDate, detectedTime } = parseNataruText(rawText);
+        const rawText = document.getElementById('rawInput').value;
+        const { records, branches, detectedDate, detectedTime } = parseNataruText(rawText);
 
-      if (document.getElementById('autoSyncMeta').checked) {
-        if (detectedDate) document.getElementById('reportDate').value = detectedDate;
-        if (detectedTime) document.getElementById('reportTime').value = detectedTime;
-      }
+        if (window.__syncMetaFromText && document.getElementById('autoSyncMeta').checked) {
+          if (detectedDate) document.getElementById('reportDate').value = detectedDate;
+          if (detectedTime) document.getElementById('reportTime').value = detectedTime;
+          window.__syncMetaFromText = false;
+        }
 
-      updateBranchDropdown(branches);
-      const branchFilter = document.getElementById('branchFilter').value;
-      const filtered = branchFilter === 'ALL' ? [...records] : records.filter(r => r.branch === branchFilter);
+        const isoDate = normalizeIsoDate(document.getElementById('reportDate').value) || 'DEFAULT';
+        const dateBucket = masterByDate[isoDate] || { lastYearDate: guessLastYearDate(isoDate), stores: {} };
 
-      const statusEl = document.getElementById('parseStatus');
-      if (!rawText.trim()) {
-        statusEl.className = 'status-bar';
-        statusEl.textContent = 'Menunggu input data...';
-      } else if (records.length === 0) {
-        statusEl.className = 'status-bar warn';
-        statusEl.textContent = 'Teks terdeteksi, namun belum ditemukan baris toko yang valid.';
-      } else {
-        statusEl.className = 'status-bar ok';
-        statusEl.textContent = `Berhasil membaca ${records.length} toko dari ${branches.length} cabang (${branches.join(', ')}).`;
-      }
+        const lyCustom = document.getElementById('lastYearHeaderDate').value.trim();
+        const lyLabel = lyCustom || formatShortDate(dateBucket.lastYearDate || guessLastYearDate(isoDate));
+        const tgtLabel = formatShortDate(isoDate);
+        const spdLabel = formatShortDate(isoDate);
 
-      const sortMode = document.getElementById('sortMode').value;
-      filtered.sort((a, b) => {
-        if (sortMode === 'sales_asc') return a.sales - b.sales;
-        if (sortMode === 'std_desc') return b.std - a.std;
-        if (sortMode === 'apc_desc') return b.apc - a.apc;
-        if (sortMode === 'gm_desc') return b.gm - a.gm;
-        if (sortMode === 'branch_sales') return a.branch.localeCompare(b.branch) || (b.sales - a.sales);
-        return b.sales - a.sales;
-      });
+        updateBranchDropdown(branches);
+        const dcFilter = document.getElementById('branchFilter').value;
+        const filteredRaw = dcFilter === 'ALL' ? records : records.filter(r => r.dc === dcFilter);
 
-      document.getElementById('totalTokoBadge').textContent = filtered.length;
-      const container = document.getElementById('partsContainer');
-      container.innerHTML = '';
-      renderedCanvases = [];
-
-      if (filtered.length === 0) {
-        container.innerHTML = '<div class="status-bar">Belum ada data untuk ditampilkan.</div>';
-        document.getElementById('waOutput').value = '';
-        return;
-      }
-
-      const totalSales = filtered.reduce((s, r) => s + r.sales, 0);
-      const totalStd = filtered.reduce((s, r) => s + r.std, 0);
-      const avgApc = totalStd !== 0 ? totalSales / totalStd : 0;
-      const avgGm = filtered.reduce((s, r) => s + r.gm, 0) / filtered.length;
-      const grandTotal = { count: filtered.length, sales: totalSales, std: totalStd, apc: avgApc, gm: avgGm };
-
-      const title = document.getElementById('reportTitle').value || 'SALES REALTIME TOKO FOKUS NATARU 2026';
-      const dateStr = document.getElementById('reportDate').value || '-';
-      const timeStr = document.getElementById('reportTime').value || '-';
-      const branchLabel = branchFilter === 'ALL' ? (branches.join(' & ') || 'ALL') : branchFilter;
-      const requestedParts = parseInt(document.getElementById('splitCount').value, 10) || 3;
-      const totalParts = Math.min(requestedParts, filtered.length);
-      const chunkSize = Math.ceil(filtered.length / totalParts);
-
-      for (let i = 0; i < totalParts; i++) {
-        const start = i * chunkSize;
-        const slice = filtered.slice(start, start + chunkSize);
-        if (!slice.length) continue;
-
-        const cv = drawPartCanvas({
-          title, dateStr, timeStr, branchLabel,
-          partIdx: i + 1,
-          totalParts,
-          rows: slice,
-          startNo: start + 1,
-          grandTotal,
-          isLastPart: i === totalParts - 1
+        const combined = filteredRaw.map(r => {
+          const m = dateBucket.stores[r.kdtk] || masterDefaultStores[r.kdtk] || {};
+          const dc = m.dc || r.dc;
+          const nama = m.nama || r.namaText;
+          const am = m.am || '-';
+          const asSpv = m.as || '-';
+          const thnLalu = parseLooseNumber(m.thnLalu || 0);
+          const target = parseLooseNumber(m.target || 0);
+          const growth = thnLalu > 0 ? ((r.sales - thnLalu) / thnLalu) * 100 : 0;
+          const ach = target > 0 ? (r.sales / target) * 100 : 0;
+          return { dc, kdtk: r.kdtk, nama, am, as: asSpv, thnLalu, target, sales: r.sales, growth, ach };
         });
-        renderedCanvases.push(cv);
 
-        const box = document.createElement('div');
-        box.className = 'part-box';
+        const sortMode = document.getElementById('sortMode').value;
+        combined.sort((a, b) => {
+          if (sortMode === 'sales_desc') return b.sales - a.sales;
+          if (sortMode === 'growth_desc') return b.growth - a.growth;
+          if (sortMode === 'kdtk_asc') return a.kdtk.localeCompare(b.kdtk);
+          return b.ach - a.ach;
+        });
 
-        const header = document.createElement('div');
-        header.className = 'part-header';
-        header.innerHTML = `<div class="part-title">Bagian ${i + 1} dari ${totalParts} (Toko #${start + 1} - #${start + slice.length})</div>`;
+        const st = document.getElementById('parseStatus');
+        if (!rawText.trim()) {
+          st.className = 'status-bar';
+          st.textContent = 'Menunggu input data...';
+        } else {
+          st.className = 'status-bar ok';
+          st.textContent = `Terbaca ${combined.length} toko (${branches.join(', ') || 'ALL'}) • Tanggal ${isoDate}.`;
+        }
 
-        const btns = document.createElement('div');
-        btns.className = 'btn-group';
-        btns.style.margin = '0';
+        document.getElementById('totalTokoBadge').textContent = combined.length;
+        const container = document.getElementById('partsContainer');
+        container.innerHTML = '';
+        renderedCanvases = [];
 
-        const btnCopy = document.createElement('button');
-        btnCopy.type = 'button';
-        btnCopy.textContent = 'Salin';
-        btnCopy.onclick = () => copyCanvas(cv, i + 1);
+        if (!combined.length) {
+          container.innerHTML = '<div class="status-bar">Belum ada data untuk ditampilkan.</div>';
+          lastCombinedRows = [];
+          lastSummaryMeta = null;
+          document.getElementById('waOutput').value = '';
+          return;
+        }
 
-        const btnDl = document.createElement('button');
-        btnDl.type = 'button';
-        btnDl.className = 'btn-primary';
-        btnDl.textContent = `Download Part ${i + 1}`;
-        btnDl.onclick = () => downloadCanvas(cv, `Nataru_${branchFilter}_${dateStr}_Part${i + 1}.png`);
+        const totLY = combined.reduce((s, r) => s + r.thnLalu, 0);
+        const totTgt = combined.reduce((s, r) => s + r.target, 0);
+        const totSales = combined.reduce((s, r) => s + r.sales, 0);
+        const totGrw = totLY > 0 ? ((totSales - totLY) / totLY) * 100 : 0;
+        const totAch = totTgt > 0 ? (totSales / totTgt) * 100 : 0;
 
-        btns.appendChild(btnCopy);
-        btns.appendChild(btnDl);
-        header.appendChild(btns);
+        const activeRows = combined.filter(r => r.sales > 0);
+        const activeCount = activeRows.length;
+        const avgLY = activeCount > 0 ? activeRows.reduce((s, r) => s + r.thnLalu, 0) / activeCount : 0;
+        const avgTgt = activeCount > 0 ? activeRows.reduce((s, r) => s + r.target, 0) / activeCount : 0;
+        const avgSales = activeCount > 0 ? activeRows.reduce((s, r) => s + r.sales, 0) / activeCount : 0;
+        const avgGrw = avgLY > 0 ? ((avgSales - avgLY) / avgLY) * 100 : 0;
+        const avgAch = avgTgt > 0 ? (avgSales / avgTgt) * 100 : 0;
+        const avgRow = { count: activeCount, thnLalu: avgLY, target: avgTgt, sales: avgSales, growth: avgGrw, ach: avgAch };
 
-        const scroll = document.createElement('div');
-        scroll.className = 'canvas-scroll';
-        scroll.appendChild(cv);
+        const branchLabel = dcFilter === 'ALL' ? (branches.join(' & ') || 'ALL') : dcFilter;
+        const timeStr = document.getElementById('reportTime').value || '-';
+        lastCombinedRows = combined;
+        lastSummaryMeta = { isoDate, timeStr, branchLabel, lyLabel, tgtLabel, spdLabel, avgRow };
 
-        box.appendChild(header);
-        box.appendChild(scroll);
-        container.appendChild(box);
-      }
+        const requestedParts = parseInt(document.getElementById('splitCount').value, 10) || 3;
+        const totalParts = Math.min(requestedParts, combined.length);
+        const chunkSize = Math.ceil(combined.length / totalParts);
 
-      generateWA({ title, dateStr, timeStr, branchLabel, rows: filtered, grandTotal });
+        for (let i = 0; i < totalParts; i++) {
+          const start = i * chunkSize;
+          const slice = combined.slice(start, start + chunkSize);
+          if (!slice.length) continue;
+
+          const cv = drawPartCanvas({
+            lyLabel, tgtLabel, spdLabel,
+            reportDate: isoDate, reportTime: timeStr, branchLabel,
+            partIdx: i + 1, totalParts,
+            totalStores: combined.length,
+            rows: slice, startNo: start + 1,
+            avgRow, isLastPart: i === totalParts - 1
+          });
+          renderedCanvases.push(cv);
+
+          const box = document.createElement('div');
+          box.className = 'part-box';
+
+          const header = document.createElement('div');
+          header.className = 'part-header';
+          header.innerHTML = `<div class="part-title">Bagian ${i + 1} dari ${totalParts} (Toko #${start + 1} - #${start + slice.length})</div>`;
+
+          const btns = document.createElement('div');
+          btns.className = 'btn-group';
+          btns.style.margin = '0';
+
+          const btnDl = document.createElement('button');
+          btnDl.type = 'button';
+          btnDl.className = 'btn-primary';
+          btnDl.textContent = `Download Part ${i + 1}`;
+          btnDl.onclick = () => downloadCanvas(cv, `Nataru_${dcFilter}_${isoDate}_Part${i + 1}.png`);
+          btns.appendChild(btnDl);
+          header.appendChild(btns);
+
+          const scroll = document.createElement('div');
+          scroll.className = 'canvas-scroll';
+          scroll.appendChild(cv);
+
+          box.appendChild(header);
+          box.appendChild(scroll);
+          container.appendChild(box);
+        }
+
+        const top5 = combined.slice(0, 5);
+        const bot5 = combined.slice(-5).reverse();
+        document.getElementById('waOutput').value = [
+          `*SALES REALTIME TOKO FOKUS NATARU 2026*`,
+          `Tanggal     : ${isoDate} (Jam ${timeStr})`,
+          `DC          : ${branchLabel}`,
+          `Avg Thn Lalu: Rp ${fmtNum(avgLY)}`,
+          `Avg Target  : Rp ${fmtNum(avgTgt)}`,
+          `Avg SPD RT  : Rp ${fmtNum(avgSales)}`,
+          `Growth Vs Th LL: ${avgGrw.toFixed(2)}%`,
+          `Ach Vs TGT %   : ${avgAch.toFixed(2)}%`,
+          ``,
+          `*5 toko tertinggi:*`,
+          ...top5.map((r, i) => `${i + 1}. ${r.kdtk} - ${r.nama} (${r.ach.toFixed(2)}%)`),
+          ``,
+          `*5 toko terendah:*`,
+          ...bot5.map((r, i) => `${i + 1}. ${r.kdtk} - ${r.nama} (${r.ach.toFixed(2)}%)`),
+          ``,
+          `terimakasih`
+        ].join('\n');
       } catch (err) {
         const st = document.getElementById('parseStatus');
         st.className = 'status-bar warn';
-        st.textContent = 'Error memproses data: ' + err.message;
+        st.textContent = 'Error: ' + err.message;
       }
     }
 
-    document.getElementById('fileInput').addEventListener('change', function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
+    document.getElementById('masterFileInput').addEventListener('change', e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        parseMasterWorkbook(evt.target.result, f.name);
+        processAll();
+      };
+      reader.readAsArrayBuffer(f);
+      e.target.value = '';
+    });
+
+    document.getElementById('fileInput').addEventListener('change', e => {
+      const f = e.target.files[0];
+      if (!f) return;
       const reader = new FileReader();
       reader.onload = evt => {
         document.getElementById('rawInput').value = evt.target.result;
+        window.__syncMetaFromText = true;
         processAll();
       };
-      reader.readAsText(file);
+      reader.readAsText(f);
     });
 
-    ['input', 'paste', 'keyup'].forEach(evtName => {
-      document.getElementById('rawInput').addEventListener(evtName, () => {
-        setTimeout(processAll, 15);
-      });
+    ['input', 'paste', 'keyup'].forEach(ev => {
+      document.getElementById('rawInput').addEventListener(ev, () => { if (ev === 'paste') window.__syncMetaFromText = true; setTimeout(processAll, 15); });
     });
 
+    window.__syncMetaFromText = true;
+    loadRemoteMaster(false);
+    setInterval(() => {
+      if (document.visibilityState === 'visible') loadRemoteMaster(false);
+    }, 60000);
     processAll();
   </script>
 </body>
