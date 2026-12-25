@@ -360,6 +360,8 @@
     let renderedCanvases = [];
     let lastCombinedRows = [];
     let lastSummaryMeta = null;
+    let lastResumeAM = [];
+    let lastResumeAS = [];
 
     function clearInput() {
       document.getElementById('rawInput').value = '';
@@ -849,6 +851,196 @@
       navigator.clipboard.writeText(ta.value).then(() => showFeedback('Ketikan ringkasan WA berhasil disalin!'));
     }
 
+    function buildResumeRows(rows, groupKey) {
+      const map = new Map();
+      rows.forEach(r => {
+        const rawName = String(r[groupKey] || '').trim();
+        const key = rawName && rawName !== '-' ? rawName : 'TIDAK TERDATA';
+        if (!map.has(key)) {
+          map.set(key, { name: key, stores: 0, activeStores: 0, thnLalu: 0, target: 0, sales: 0 });
+        }
+        const g = map.get(key);
+        g.stores += 1;
+        if (r.sales > 0) g.activeStores += 1;
+        g.thnLalu += r.thnLalu;
+        g.target += r.target;
+        g.sales += r.sales;
+      });
+      return Array.from(map.values()).map(g => {
+        const denom = g.activeStores > 0 ? g.activeStores : g.stores;
+        const avgLY = denom > 0 ? g.thnLalu / denom : 0;
+        const avgTgt = denom > 0 ? g.target / denom : 0;
+        const avgSales = denom > 0 ? g.sales / denom : 0;
+        const growth = avgLY > 0 ? ((avgSales - avgLY) / avgLY) * 100 : 0;
+        const ach = avgTgt > 0 ? (avgSales / avgTgt) * 100 : 0;
+        return { name: g.name, stores: g.stores, activeStores: g.activeStores, thnLalu: avgLY, target: avgTgt, sales: avgSales, growth, ach };
+      });
+    }
+
+    function getRankColor(rank, total) {
+      const ratio = total > 1 ? (rank - 1) / (total - 1) : 0;
+      if (ratio <= 0.33) return '#2f6f4e';
+      if (ratio <= 0.66) return '#b59a5b';
+      return '#9c5a3c';
+    }
+
+    function drawResumeCanvas({ modeLabel, groupHeader, lyLabel, tgtLabel, spdLabel, reportDate, reportTime, branchLabel, rows, totalRow }) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+
+      const cols = [
+        { key: 'no', w: 54, label: 'NO' },
+        { key: 'name', w: 280, label: groupHeader },
+        { key: 'tk', w: 72, label: 'TOKO' },
+        { key: 'ly', w: 122, label: 'THN LALU', sub: lyLabel },
+        { key: 'tgt', w: 122, label: 'TARGET', sub: tgtLabel },
+        { key: 'spd', w: 128, label: 'SPD REAL TIME', sub: spdLabel },
+        { key: 'grw', w: 112, label: 'GROWTH VS', sub: 'THN LALU' },
+        { key: 'ach', w: 86, label: 'ACH %' },
+        { key: 'rank', w: 76, label: 'RANK' }
+      ];
+
+      const totalW = cols.reduce((s, c) => s + c.w, 0);
+      const bannerH = 60;
+      const headH = 40;
+      const rowH = 26;
+      const totalH = bannerH + headH + (rows.length + 1) * rowH + 6;
+
+      const scale = 2;
+      canvas.width = totalW * scale;
+      canvas.height = totalH * scale;
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, totalW, totalH);
+
+      function cell(x, y, w, h, text, opts = {}) {
+        if (opts.bg) { ctx.fillStyle = opts.bg; ctx.fillRect(x, y, w, h); }
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(x, y, w, h);
+        ctx.fillStyle = opts.color || '#0f172a';
+        ctx.font = `${opts.bold ? 'bold ' : ''}${opts.size || 12}px Calibri, Arial, sans-serif`;
+        ctx.textBaseline = 'middle';
+        if (opts.sub) {
+          ctx.textAlign = 'center';
+          ctx.fillText(String(text), x + w / 2, y + h * 0.34);
+          ctx.font = '10.5px Calibri, Arial, sans-serif';
+          ctx.fillText(String(opts.sub), x + w / 2, y + h * 0.74);
+        } else if (opts.align === 'left') {
+          ctx.textAlign = 'left';
+          ctx.fillText(String(text), x + 8, y + h / 2);
+        } else if (opts.align === 'right') {
+          ctx.textAlign = 'right';
+          ctx.fillText(String(text), x + w - 8, y + h / 2);
+        } else {
+          ctx.textAlign = 'center';
+          ctx.fillText(String(text), x + w / 2, y + h / 2);
+        }
+      }
+
+      ctx.fillStyle = '#0b1526';
+      ctx.fillRect(0, 0, totalW, bannerH);
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 16.5px Calibri, Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`RESUME ${modeLabel.toUpperCase()} - SALES REALTIME NATARU 2026`, 16, 21);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px Calibri, Arial, sans-serif';
+      ctx.fillText(`Tanggal: ${reportDate}   |   Cabang: ${branchLabel}   |   Update Jam: ${reportTime}`, 16, 44);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 13px Calibri, Arial, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${rows.length} ${groupHeader}`, totalW - 16, 32);
+
+      let x = 0;
+      cols.forEach(c => { cell(x, bannerH, c.w, headH, c.label, { sub: c.sub || '', bg: '#facc15', bold: true, size: 11.5 }); x += c.w; });
+
+      let y = bannerH + headH;
+      rows.forEach((r, idx) => {
+        x = 0;
+        const rank = idx + 1;
+        const grwText = r.growth < 0 ? `(${Math.abs(r.growth).toFixed(2)})` : r.growth.toFixed(2);
+        const grwColor = r.growth < 0 ? '#dc2626' : '#15803d';
+        const achBg = getAchColor(r.ach);
+        const dotColor = getRankColor(rank, rows.length);
+
+        cols.forEach(c => {
+          if (c.key === 'no') cell(x, y, c.w, rowH, rank, { bold: true });
+          else if (c.key === 'name') cell(x, y, c.w, rowH, r.name, { align: 'left', bold: true, size: 11.5 });
+          else if (c.key === 'tk') cell(x, y, c.w, rowH, r.stores, { bold: true });
+          else if (c.key === 'ly') cell(x, y, c.w, rowH, fmtNum(r.thnLalu), { align: 'right' });
+          else if (c.key === 'tgt') cell(x, y, c.w, rowH, fmtNum(r.target), { align: 'right' });
+          else if (c.key === 'spd') cell(x, y, c.w, rowH, fmtNum(r.sales), { align: 'right', bold: true });
+          else if (c.key === 'grw') cell(x, y, c.w, rowH, grwText, { align: 'right', color: grwColor, bold: true });
+          else if (c.key === 'ach') cell(x, y, c.w, rowH, r.ach.toFixed(2), { bg: achBg, bold: true });
+          else if (c.key === 'rank') {
+            cell(x, y, c.w, rowH, '', {});
+            ctx.beginPath();
+            ctx.arc(x + 22, y + rowH / 2, 5.5, 0, Math.PI * 2);
+            ctx.fillStyle = dotColor;
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 12px Calibri, Arial, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(String(rank), x + 36, y + rowH / 2);
+          }
+          x += c.w;
+        });
+        y += rowH;
+      });
+
+      x = 0;
+      const mergeW = cols[0].w + cols[1].w + cols[2].w;
+      cell(x, y, mergeW, rowH, `RATA-RATA (${rows.length} ${groupHeader})`, { bg: '#facc15', bold: true });
+      x += mergeW;
+      const totGrwText = totalRow.growth < 0 ? `(${Math.abs(totalRow.growth).toFixed(2)})` : totalRow.growth.toFixed(2);
+      cell(x, y, cols[3].w, rowH, fmtNum(totalRow.thnLalu), { bg: '#facc15', bold: true, align: 'right' });
+      x += cols[3].w;
+      cell(x, y, cols[4].w, rowH, fmtNum(totalRow.target), { bg: '#facc15', bold: true, align: 'right' });
+      x += cols[4].w;
+      cell(x, y, cols[5].w, rowH, fmtNum(totalRow.sales), { bg: '#facc15', bold: true, align: 'right' });
+      x += cols[5].w;
+      cell(x, y, cols[6].w, rowH, totGrwText, { bg: '#facc15', bold: true, align: 'right', color: totalRow.growth < 0 ? '#dc2626' : '#15803d' });
+      x += cols[6].w;
+      cell(x, y, cols[7].w, rowH, totalRow.ach.toFixed(2), { bg: '#facc15', bold: true });
+      x += cols[7].w;
+      cell(x, y, cols[8].w, rowH, '-', { bg: '#facc15', bold: true });
+
+      return canvas;
+    }
+
+    function appendResumeBox(container, { title, filename, canvas, renderedCanvases }) {
+      renderedCanvases.push(canvas);
+      const box = document.createElement('div');
+      box.className = 'part-box';
+
+      const header = document.createElement('div');
+      header.className = 'part-header';
+      header.innerHTML = `<div class="part-title">${title}</div>`;
+
+      const btns = document.createElement('div');
+      btns.className = 'btn-group';
+      btns.style.margin = '0';
+
+      const btnDl = document.createElement('button');
+      btnDl.type = 'button';
+      btnDl.className = 'btn-primary';
+      btnDl.textContent = 'Download Gambar';
+      btnDl.onclick = () => downloadCanvas(canvas, filename);
+      btns.appendChild(btnDl);
+      header.appendChild(btns);
+
+      const scroll = document.createElement('div');
+      scroll.className = 'canvas-scroll';
+      scroll.appendChild(canvas);
+
+      box.appendChild(header);
+      box.appendChild(scroll);
+      container.appendChild(box);
+    }
+
     function downloadExcelReport() {
       if (typeof XLSX === 'undefined') return showFeedback('Library SheetJS belum termuat.', false);
       if (!lastCombinedRows.length || !lastSummaryMeta) return showFeedback('Belum ada data untuk di-export ke Excel.', false);
@@ -890,6 +1082,25 @@
 
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Nataru Realtime');
+
+      function addResumeSheet(list, grpLabel, sheetName) {
+        if (!list || !list.length) return;
+        const resRows = list.map((r, idx) => ({
+          'RANK': idx + 1,
+          [grpLabel]: r.name,
+          'JUMLAH TOKO': r.stores,
+          [`AVG THN LALU (${lyLabel})`]: Math.round(r.thnLalu),
+          [`AVG TARGET (${tgtLabel})`]: Math.round(r.target),
+          [`AVG SPD RT (${spdLabel})`]: Math.round(r.sales),
+          'GROWTH VS THN LALU': Number(r.growth.toFixed(2)),
+          'ACH %': Number(r.ach.toFixed(2))
+        }));
+        const wsR = XLSX.utils.json_to_sheet(resRows);
+        wsR['!cols'] = [{ wch: 7 }, { wch: 28 }, { wch: 13 }, { wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 18 }, { wch: 10 }];
+        XLSX.utils.book_append_sheet(wb, wsR, sheetName);
+      }
+      addResumeSheet(lastResumeAM, 'AM', 'Resume AM');
+      addResumeSheet(lastResumeAS, 'AS', 'Resume AS');
 
       const safeDate = String(isoDate || 'laporan').replace(/[^\w-]/g, '');
       const safeDc = String(branchLabel || 'ALL').replace(/[^\w-]/g, '');
@@ -1031,6 +1242,42 @@
           container.appendChild(box);
         }
 
+        const sortResume = (arr) => arr.sort((a, b) => {
+          if (sortMode === 'sales_desc') return b.sales - a.sales;
+          if (sortMode === 'growth_desc') return b.growth - a.growth;
+          if (sortMode === 'kdtk_asc') return a.name.localeCompare(b.name);
+          return b.ach - a.ach;
+        });
+
+        lastResumeAM = sortResume(buildResumeRows(combined, 'am'));
+        lastResumeAS = sortResume(buildResumeRows(combined, 'as'));
+
+        const cvAM = drawResumeCanvas({
+          modeLabel: 'Per AM', groupHeader: 'AM',
+          lyLabel, tgtLabel, spdLabel,
+          reportDate: isoDate, reportTime: timeStr, branchLabel,
+          rows: lastResumeAM, totalRow: avgRow
+        });
+        appendResumeBox(container, {
+          title: `Resume Per AM (${lastResumeAM.length} AM • ${combined.length} Toko)`,
+          filename: `Nataru_Resume_AM_${dcFilter}_${isoDate}.png`,
+          canvas: cvAM,
+          renderedCanvases
+        });
+
+        const cvAS = drawResumeCanvas({
+          modeLabel: 'Per Area Spv (AS)', groupHeader: 'AS',
+          lyLabel, tgtLabel, spdLabel,
+          reportDate: isoDate, reportTime: timeStr, branchLabel,
+          rows: lastResumeAS, totalRow: avgRow
+        });
+        appendResumeBox(container, {
+          title: `Resume Per Area Spv (AS) (${lastResumeAS.length} AS • ${combined.length} Toko)`,
+          filename: `Nataru_Resume_AS_${dcFilter}_${isoDate}.png`,
+          canvas: cvAS,
+          renderedCanvases
+        });
+
         const top5 = combined.slice(0, 5);
         const bot5 = combined.slice(-5).reverse();
         document.getElementById('waOutput').value = [
@@ -1048,6 +1295,12 @@
           ``,
           `*5 toko terendah:*`,
           ...bot5.map((r, i) => `${i + 1}. ${r.kdtk} - ${r.nama} (${r.ach.toFixed(2)}%)`),
+          ``,
+          `*3 AM Tertinggi:*`,
+          ...lastResumeAM.slice(0, 3).map((r, i) => `${i + 1}. ${r.name} (${r.ach.toFixed(2)}%)`),
+          ``,
+          `*3 AS Tertinggi:*`,
+          ...lastResumeAS.slice(0, 3).map((r, i) => `${i + 1}. ${r.name} (${r.ach.toFixed(2)}%)`),
           ``,
           `terimakasih`
         ].join('\n');
