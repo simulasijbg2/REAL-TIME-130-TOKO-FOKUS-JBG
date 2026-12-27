@@ -271,15 +271,16 @@
         <div class="card">
           <div class="card-title">
             <span>2. Pengaturan Laporan</span>
+            <button type="button" onclick="resetAutoDateTime()" style="padding:4px 8px;font-size:11px;">Auto Now</button>
           </div>
           <div class="form-grid">
             <div class="form-group">
               <label>Tanggal Laporan</label>
-              <input type="text" id="reportDate" value="2026-12-24" placeholder="YYYY-MM-DD" oninput="processAll()" />
+              <input type="text" id="reportDate" value="" placeholder="YYYY-MM-DD" oninput="markManualDate(); processAll();" />
             </div>
             <div class="form-group">
               <label>Update Jam</label>
-              <input type="text" id="reportTime" value="17.00" placeholder="17.00" oninput="processAll()" />
+              <input type="text" id="reportTime" value="" placeholder="HH.MM" oninput="markManualTime(); processAll();" />
             </div>
           </div>
           <div class="form-grid">
@@ -363,8 +364,60 @@
     let lastResumeAM = [];
     let lastResumeAS = [];
 
+    let manualDateEdited = false;
+    let manualTimeEdited = false;
+    let lastTextDate = '';
+    let lastTextTime = '';
+
+    function getNowDateIso() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getNowTimeDot() {
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${hh}.${mm}`;
+    }
+
+    function markManualDate() {
+      manualDateEdited = true;
+    }
+
+    function markManualTime() {
+      manualTimeEdited = true;
+    }
+
+    function resetAutoDateTime() {
+      manualDateEdited = false;
+      manualTimeEdited = false;
+      lastTextDate = '';
+      lastTextTime = '';
+      window.__syncMetaFromText = false;
+      syncDateTimeAuto(true);
+      processAll();
+      showFeedback('Tanggal Laporan & Update Jam disetel ulang ke waktu otomatis.');
+    }
+
+    function syncDateTimeAuto(force = false) {
+      const dateEl = document.getElementById('reportDate');
+      const timeEl = document.getElementById('reportTime');
+      if (!dateEl || !timeEl) return;
+      if (force || !manualDateEdited) dateEl.value = getNowDateIso();
+      if (force || !manualTimeEdited) timeEl.value = getNowTimeDot();
+    }
+
     function clearInput() {
       document.getElementById('rawInput').value = '';
+      lastTextDate = '';
+      lastTextTime = '';
+      manualDateEdited = false;
+      manualTimeEdited = false;
+      syncDateTimeAuto(true);
       processAll();
     }
 
@@ -1133,11 +1186,29 @@
         const rawText = document.getElementById('rawInput').value;
         const { records, branches, detectedDate, detectedTime } = parseNataruText(rawText);
 
-        if (window.__syncMetaFromText && document.getElementById('autoSyncMeta').checked) {
-          if (detectedDate) document.getElementById('reportDate').value = detectedDate;
-          if (detectedTime) document.getElementById('reportTime').value = detectedTime;
-          window.__syncMetaFromText = false;
+        const autoSyncChecked = document.getElementById('autoSyncMeta').checked;
+        if (autoSyncChecked && detectedDate) {
+          const textDateChanged = detectedDate !== lastTextDate;
+          if (window.__syncMetaFromText || textDateChanged) {
+            document.getElementById('reportDate').value = detectedDate;
+            manualDateEdited = false;
+          }
+          lastTextDate = detectedDate;
+        } else if (!detectedDate) {
+          lastTextDate = '';
         }
+
+        if (autoSyncChecked && detectedTime) {
+          const textTimeChanged = detectedTime !== lastTextTime;
+          if (window.__syncMetaFromText || textTimeChanged) {
+            document.getElementById('reportTime').value = detectedTime;
+            manualTimeEdited = false;
+          }
+          lastTextTime = detectedTime;
+        } else if (!detectedTime) {
+          lastTextTime = '';
+        }
+        window.__syncMetaFromText = false;
 
         const isoDate = normalizeIsoDate(document.getElementById('reportDate').value) || 'DEFAULT';
         const dateBucket = masterByDate[isoDate] || { lastYearDate: guessLastYearDate(isoDate), stores: {} };
@@ -1321,7 +1392,7 @@
           `*3 AS Tertinggi (Total ${lastResumeAS.reduce((s,r)=>s+r.stores,0)} Toko):*`,
           ...lastResumeAS.slice(0, 3).map((r, i) => `${i + 1}. ${r.name} (${r.ach.toFixed(2)}% • ${r.stores} toko)`),
           ``,
-          `terimakasih`
+          `Terimakasih`
         ].join('\n');
       } catch (err) {
         const st = document.getElementById('parseStatus');
@@ -1359,10 +1430,24 @@
     });
 
     window.__syncMetaFromText = true;
+    syncDateTimeAuto(false);
     loadRemoteMaster(false);
     setInterval(() => {
-      if (document.visibilityState === 'visible') loadRemoteMaster(false);
-    }, 60000);
+      if (document.visibilityState === 'visible') {
+        loadRemoteMaster(false);
+        const beforeD = document.getElementById('reportDate').value;
+        const beforeT = document.getElementById('reportTime').value;
+        const hasTxtDate = Boolean(lastTextDate && document.getElementById('autoSyncMeta').checked);
+        const hasTxtTime = Boolean(lastTextTime && document.getElementById('autoSyncMeta').checked);
+        const dateEl = document.getElementById('reportDate');
+        const timeEl = document.getElementById('reportTime');
+        if (!hasTxtDate && !manualDateEdited) dateEl.value = getNowDateIso();
+        if (!hasTxtTime && !manualTimeEdited) timeEl.value = getNowTimeDot();
+        const afterD = document.getElementById('reportDate').value;
+        const afterT = document.getElementById('reportTime').value;
+        if (beforeD !== afterD || beforeT !== afterT) processAll();
+      }
+    }, 30000);
     processAll();
   </script>
 </body>
