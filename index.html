@@ -308,7 +308,7 @@
                 <option value="sales_desc">SPD Real Time Tertinggi</option>
                 <option value="growth_desc">Growth % Tertinggi</option>
                 <option value="kdtk_asc">Kode Toko (A-Z)</option>
-                <option value="asam_asc">AS - AM (A-Z)</option>
+                <option value="asam_asc">AM -> AS (ACH % Tertinggi)</option>
               </select>
             </div>
             <div class="form-group">
@@ -1241,15 +1241,42 @@
           const s = String(v || '').trim();
           return (!s || s === '-') ? 'ZZZZ' : s;
         };
+        // Hitung rata-rata ACH per AS di dalam AM (untuk pengurutan pencapaian AS dalam AM)
+        const asAchInAm = new Map();
+        const asAchBuckets = new Map();
+        combined.forEach(r => {
+          const amKey = normalizeSortName(r.am);
+          const asKey = normalizeSortName(r.as);
+          const k = `${amKey}||${asKey}`;
+          if (!asAchBuckets.has(k)) asAchBuckets.set(k, { sum: 0, cnt: 0 });
+          const b = asAchBuckets.get(k);
+          b.sum += Number(r.ach || 0);
+          b.cnt += 1;
+        });
+        asAchBuckets.forEach((b, k) => {
+          asAchInAm.set(k, b.cnt > 0 ? b.sum / b.cnt : 0);
+        });
+
         combined.sort((a, b) => {
           if (sortMode === 'sales_desc') return b.sales - a.sales;
           if (sortMode === 'growth_desc') return b.growth - a.growth;
           if (sortMode === 'kdtk_asc') return a.kdtk.localeCompare(b.kdtk);
           if (sortMode === 'asam_asc') {
-            const cmpAs = normalizeSortName(a.as).localeCompare(normalizeSortName(b.as), 'id', { sensitivity: 'base' });
-            if (cmpAs !== 0) return cmpAs;
-            const cmpAm = normalizeSortName(a.am).localeCompare(normalizeSortName(b.am), 'id', { sensitivity: 'base' });
+            const amA = normalizeSortName(a.am);
+            const amB = normalizeSortName(b.am);
+            const cmpAm = amA.localeCompare(amB, 'id', { sensitivity: 'base' });
             if (cmpAm !== 0) return cmpAm;
+
+            const asA = normalizeSortName(a.as);
+            const asB = normalizeSortName(b.as);
+            const achAsA = asAchInAm.get(`${amA}||${asA}`) ?? 0;
+            const achAsB = asAchInAm.get(`${amB}||${asB}`) ?? 0;
+            if (achAsB !== achAsA) return achAsB - achAsA;
+
+            const cmpAs = asA.localeCompare(asB, 'id', { sensitivity: 'base' });
+            if (cmpAs !== 0) return cmpAs;
+
+            if (b.ach !== a.ach) return b.ach - a.ach;
             return a.kdtk.localeCompare(b.kdtk);
           }
           return b.ach - a.ach;
@@ -1347,7 +1374,7 @@
         const sortResume = (arr) => arr.sort((a, b) => {
           if (sortMode === 'sales_desc') return b.sales - a.sales;
           if (sortMode === 'growth_desc') return b.growth - a.growth;
-          if (sortMode === 'kdtk_asc' || sortMode === 'asam_asc') {
+          if (sortMode === 'kdtk_asc') {
             return normalizeSortName(a.name).localeCompare(normalizeSortName(b.name), 'id', { sensitivity: 'base' });
           }
           return b.ach - a.ach;
