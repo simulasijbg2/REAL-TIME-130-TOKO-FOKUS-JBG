@@ -308,6 +308,7 @@
                 <option value="sales_desc">SPD Real Time Tertinggi</option>
                 <option value="growth_desc">Growth % Tertinggi</option>
                 <option value="kdtk_asc">Kode Toko (A-Z)</option>
+                <option value="asam_asc">AS - AM (A-Z)</option>
               </select>
             </div>
             <div class="form-group">
@@ -1236,10 +1237,21 @@
         });
 
         const sortMode = document.getElementById('sortMode').value;
+        const normalizeSortName = (v) => {
+          const s = String(v || '').trim();
+          return (!s || s === '-') ? 'ZZZZ' : s;
+        };
         combined.sort((a, b) => {
           if (sortMode === 'sales_desc') return b.sales - a.sales;
           if (sortMode === 'growth_desc') return b.growth - a.growth;
           if (sortMode === 'kdtk_asc') return a.kdtk.localeCompare(b.kdtk);
+          if (sortMode === 'asam_asc') {
+            const cmpAs = normalizeSortName(a.as).localeCompare(normalizeSortName(b.as), 'id', { sensitivity: 'base' });
+            if (cmpAs !== 0) return cmpAs;
+            const cmpAm = normalizeSortName(a.am).localeCompare(normalizeSortName(b.am), 'id', { sensitivity: 'base' });
+            if (cmpAm !== 0) return cmpAm;
+            return a.kdtk.localeCompare(b.kdtk);
+          }
           return b.ach - a.ach;
         });
 
@@ -1335,7 +1347,9 @@
         const sortResume = (arr) => arr.sort((a, b) => {
           if (sortMode === 'sales_desc') return b.sales - a.sales;
           if (sortMode === 'growth_desc') return b.growth - a.growth;
-          if (sortMode === 'kdtk_asc') return a.name.localeCompare(b.name);
+          if (sortMode === 'kdtk_asc' || sortMode === 'asam_asc') {
+            return normalizeSortName(a.name).localeCompare(normalizeSortName(b.name), 'id', { sensitivity: 'base' });
+          }
           return b.ach - a.ach;
         });
 
